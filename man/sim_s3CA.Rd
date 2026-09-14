@@ -13,6 +13,7 @@ sim_s3CA(
   mu = 1,
   theta = 80,
   eta_true = 2.5,
+  theta2 = 0,
   repetition = 50,
   eta = seq(0.1, 6, 0.1),
   km_cluster = 2,
@@ -36,10 +37,19 @@ sim_s3CA(
 
 \item{eta_true}{Numeric. True scaling parameter for the nuisance variation between target and ancillary groups (default 2.5).}
 
+\item{theta2}{Numeric. Variance of the additional modality-specific sparse nuisance factor
+(default 0, i.e. off), living on its own disjoint feature block \code{(2s+1):(3s)}. Like in
+\code{\link{sim_3CA}}, this factor uses an independent score and an independent random
+sparse direction in each of the four (modality x group) blocks, so it contributes nothing to
+\eqn{Cov(X,Y)} in expectation (s3CA unaffected) but cannot be cancelled by a single \eqn{\eta}
+from either modality's own covariance alone (breaks single-modality scPCA). Requires
+\code{p, q >= 3*s}.}
+
 \item{repetition}{Integer. Number of simulation repetitions (default 50).}
 
 \item{eta}{Contrast parameter rule. A numeric vector of length > 1 is the candidate grid
-handed to \code{\link{eta_tuning_bimodal}}, which is the default. A single number is used
+handed to \code{\link{eta_tuning_bimodal}} (bimodal) / \code{\link{eta_tuning_general}}
+(single-modality scPCA baselines), which is the default. A single number is used
 directly. \code{"ratio"} instead uses the spectral-scale estimator
 \eqn{\lambda_1(S_t)/\lambda_1(S_a)}, which is recorded in the \code{Eta_Ratio} column of
 the output either way.}
@@ -49,7 +59,10 @@ the output either way.}
 \item{ckm_cluster}{Integer. Number of contrastive clusters used by the tuning algorithm.}
 }
 \value{
-A data frame with columns: Iteration, ARI_Target, ARI_Contrastive, TPR_Target, FPR_Target, TPR_Contrastive, FPR_Contrastive, Eta_Est, Eta_Ratio.
+A data frame with columns: Iteration, ARI_Target, ARI_Contrastive, ARI_scPCA_X,
+ARI_scPCA_Y, TPR_Target, FPR_Target, TPR_Contrastive, FPR_Contrastive, TPR_scPCA_X,
+FPR_scPCA_X, TPR_scPCA_Y, FPR_scPCA_Y, Eta_Est, Eta_Ratio. \code{*_scPCA_X}/\code{*_scPCA_Y}
+are the single-modality sparse contrastive PCA baselines run on X alone / Y alone.
 }
 \description{
 Simulates high-dimensional data for a sparse contrastive cross covariance analysis (s3CA)

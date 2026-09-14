@@ -12,6 +12,7 @@ sim_3CA(
   mu = 1,
   theta = 400,
   eta_true = 2.5,
+  theta2 = 0,
   repetition = 50,
   eta = seq(0.1, 6, 0.1),
   km_cluster = 2,
@@ -29,14 +30,24 @@ sim_3CA(
 
 \item{mu}{Numeric. Signal strength parameter (default 1.0).}
 
-\item{theta}{Numeric. Noise variance parameter (default 400).}
+\item{theta}{Numeric. Noise variance parameter for the shared (cross-modal) nuisance factor (default 400).}
 
-\item{eta_true}{Numeric. True signal-to-noise ratio (default 2.5).}
+\item{eta_true}{Numeric. True signal-to-noise ratio for the shared nuisance factor (default 2.5).}
+
+\item{theta2}{Numeric. Variance of the additional modality-specific nuisance factor (default 0, i.e. off).
+This factor uses an independent score and an independent random direction in each of the four
+blocks (X-target, X-ancillary, Y-target, Y-ancillary), so it is uncorrelated across modalities
+(contributing nothing to \eqn{Cov(X,Y)} in expectation, leaving 3CA unaffected) and its
+target/ancillary covariance contributions are not proportional to one another (different random
+directions, not merely different scale), so no single \eqn{\eta} can cancel it from a single
+modality's own covariance. This is what makes single-modality cPCA fail here while 3CA succeeds;
+set to 0 to recover the original (single-shared-factor) simulation.}
 
 \item{repetition}{Integer. Number of simulation repetitions (default 50).}
 
 \item{eta}{Contrast parameter rule. A numeric vector of length > 1 is the candidate grid
-handed to \code{\link{eta_tuning_bimodal}}, which is the default. A single number is used
+handed to \code{\link{eta_tuning_bimodal}} (bimodal) / \code{\link{eta_tuning_general}}
+(single-modality cPCA baselines), which is the default. A single number is used
 directly. \code{"ratio"} instead uses the spectral-scale estimator
 \eqn{\lambda_1(S_t)/\lambda_1(S_a)}, which is recorded in the \code{Eta_Ratio} column of
 the output either way.}
@@ -46,7 +57,9 @@ the output either way.}
 \item{ckm_cluster}{Integer. Number of contrastive clusters used by the tuning algorithm.}
 }
 \value{
-A data frame with columns: Iteration, ARI_Target, ARI_Contrastive, Eta_Est, Eta_Ratio
+A data frame with columns: Iteration, ARI_Target, ARI_Contrastive, ARI_cPCA_X,
+ARI_cPCA_Y, Eta_Est, Eta_Ratio. \code{ARI_cPCA_X}/\code{ARI_cPCA_Y} are the single-modality
+contrastive PCA baselines run on X alone / Y alone, ignoring the other modality.
 }
 \description{
 Simulates data for a contrastive cross covariance analysis scenario. Computes clustering performance using standard CCA and
