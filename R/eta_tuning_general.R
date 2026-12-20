@@ -19,7 +19,7 @@
 #' @param clust_comps number of leading component scores used for the kmeans clustering and the silhouette score, for both the target-only and the contrastive analysis. The default \code{"auto"} uses \code{ckm_cluster - 1}, the smallest number of score dimensions that can separate \code{ckm_cluster} clusters. A numeric value overrides the rule. Using more components than \code{ckm_cluster - 1} allows residual nuisance variation to re-enter the criterion and inflates the selected \eqn{\eta}.
 #' @param nstart number of random starts passed to \code{\link[stats]{kmeans}}.
 #' @export
-#' @return A list containing selected value of \eqn{\eta}  \code{eta_opt}, the vector of ARI(nuisance) \code{nuisance_ARI} and the vector of Silhouette \code{silhouette}, and the ggplot object \code{p}.
+#' @return A list containing selected value of \eqn{\eta}  \code{eta_opt}, the candidate grid \code{eta_range}, the vector of ARI(nuisance) \code{nuisance_ARI} and the vector of Silhouette \code{silhouette}, and the ggplot object \code{plot}.
 #' @examples
 #' library(ConSpec)
 #' # A simple and balanced data example

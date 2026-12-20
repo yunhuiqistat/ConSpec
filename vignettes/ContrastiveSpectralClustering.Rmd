@@ -55,17 +55,17 @@ ConSpec is an R package for contrastive spectral clustering including contrastiv
 
 In this vignette, we will use ConSpec package to reproduce the analysis in the original paper, including
 
-1. Single dataset eta tuning example, generating Fig.2
+1. Single dataset eta tuning example, generating Fig. 2.
 
 2. Simulation for contrastive spectral clustering, generating Table 1.
 
-3. Simulation for sparse contrastive spectral clustering, generating Table 2.
+3. Simulation for sparse contrastive spectral clustering, generating Table S1 in the Supplementary Material.
 
-4. Simulation for 3CA and s3CA, generating Table 3
+4. Simulation for 3CA and s3CA, generating Table 2.
 
-5. CRISPER screen data application of cPCA generating Figures in Section 2 and Section 7.1
+5. CRISPR screen data application of cPCA, generating Figs. 1 and 3 (Sections 2 and 7.1) and the results in Sections S4 and S5 of the Supplementary Material.
 
-6. Broiler multiomics data application of s3CA generating Figures in Section 2 and Section 7.2
+6. Broiler chicken multi-omics data application of s3CA, generating Fig. 4 (Section 7.2) and the results in Section S6 of the Supplementary Material.
 
 # Simulation
 
@@ -211,7 +211,7 @@ print(p_cPCA)
 # ggsave("../inst/SavedFigures/sim_cPCA.pdf", p_cPCA, width = 6, height = 9, units = "in")
 ```
 
-## 3. Simulation for sparse contrastive spectral clustering, generating Table 2
+## 3. Simulation for sparse contrastive spectral clustering, generating Table S1
 
 ```{r simulation-scPCA, eval = FALSE}
 set.seed(111)
@@ -281,26 +281,20 @@ print(p_scPCA)
 ```
 
 
-## 4. Simulation for 3CA and s3CA, generating Table 3
+## 4. Simulation for 3CA and s3CA, generating Table 2
 
 ```{r simulation-3CA-and-s3CA, eval = FALSE}
 set.seed(2024)
 ## Passing a vector to `eta` selects the contrast parameter with eta_tuning_bimodal();
 ## the spectral-scale ratio is still recorded in the `Eta_Ratio` column.
 ##
-## theta2 > 0 adds a modality-specific nuisance factor (independent score AND
-## independent random direction in each of the four modality x group blocks) on top
-## of the original shared cross-modal factor. Because it is independent across
-## modalities, it contributes nothing to Cov(X,Y) in expectation, so 3CA/s3CA is
-## essentially unaffected; because its target/ancillary directions are NOT the same
-## (not merely rescaled), no single eta can cancel it from either modality's own
-## covariance alone, so single-modality cPCA/scPCA fails. This is what lets Table 3
-## demonstrate that pairing modalities is actually necessary here, not just helpful.
-## The magnitude is scaled to the existing signal strength per scenario (mu^2 for the
-## dense grid, s for the sparse grid) so the same relative disruption holds across the
-## whole grid; nt=na=400 (rather than 200) keeps finite-sample leakage of theta2 into
-## the cross-covariance small relative to the true cross-modal signal -- both choices
-## were tuned empirically (see script-based exploration) rather than derived in closed form.
+## Settings of Section 6.2: theta = kappa = 400 and eta_true = 2.5 give the shared
+## cross-modal nuisance factor; theta2 = rho^2 is the variance of the modality-specific
+## nuisance factor, which has an independent score and an independent random loading
+## vector in each of the four modality x group blocks. This factor contributes nothing
+## to Cov(X, Y) in expectation, but its target and ancillary loadings differ, so no
+## single eta removes it from a single-modality contrast covariance matrix.
+## theta2 = (200 / 1.5^2) mu^2 in the dense settings and 10 s in the sparse settings.
 eta_range <- seq(0.1, 6, 0.1)
 all_results <- list()
 
@@ -371,7 +365,7 @@ for(i in 1:nrow(scenarios_sparse)) {
 }
 
 final_data <- do.call(rbind, all_results)
-save(final_data, file = "../inst/SavedData/sim_3CA_s3CA.RData")
+# save(final_data, file = "../inst/SavedData/sim_3CA_s3CA.RData")
 ```
 
 ```{r simulation-3CA-and-s3CA-visualization, eval = TRUE}
@@ -406,7 +400,7 @@ print(knitr::kable(summary_table, digits = 3, format = "markdown"))
 
 # Real Data Applications
 
-## 1. CRISPER screen data application of cPCA 
+## 1. CRISPR screen data application of cPCA 
 
 
 ### A: Dataset Intro
@@ -429,7 +423,7 @@ We defined the **Target** group ($X_t$) as cells carrying gRNAs for IFN pathway 
 
 $$ \Sigma_{cPCA} = \text{Cor}(X_t) - \eta \times \text{Cor}(X_a) $$
 
-A contrastive hyperparameter of $\eta = 5$ was selected to effectively suppress cell-cycle-driven variance. The resulting contrastive Principal Components (cPCs) were used for visualization and k-means clustering ($k=3$).
+The contrast parameter $\eta = 3.75$ was selected by Algorithm 1 (`eta_tuning_general()`) over the grid from 0.5 to 12 with a step size of 0.25. The resulting top two contrastive principal components (cPCs) were used for visualization and k-means clustering ($k=3$).
 
 #### B-3. Validation of Clusters
 
@@ -442,13 +436,15 @@ To validate the biological relevance of the cPCA clusters, we employed two ortho
 ### C. Results and Findings
 
 #### C-1. cPCA Resolves Pathway Architecture and Removes Confounders
-While standard PCA was dominated by cell cycle effects (G1/S/G2M separation), cPCA successfully removed this background variation, revealing a structured "L-shaped" topology in the latent space. The analysis identified three distinct states:
+While standard PCA was dominated by cell cycle effects (G1/S/G2M separation), cPCA reduced this background variation. The analysis identified three clusters (Section 7.1):
 
-1.  **Cluster 1 (Upstream Blockade):** Composed of cells perturbed for *IFNGR1*, *IFNGR2*, *JAK2*, and *STAT1*. These genes represent the receptor and immediate signaling complex of the IFN-$\gamma$ pathway.
+1.  **Cluster 1 (Downstream):** Mainly cells perturbed for *IRF1*, a transcription factor downstream of the JAK-STAT complex.
 
-2.  **Cluster 2 (Downstream Blockade):** Composed of cells perturbed for *IRF1*, a transcription factor downstream of the JAK-STAT complex, indicating a distinct transcriptomic response compared to upstream receptor blockade.
+2.  **Cluster 2 (Upstream):** Mainly cells perturbed for *IFNGR1*, *IFNGR2*, *JAK2*, and *STAT1*, the receptor and immediate signaling components of the IFN-$\gamma$ pathway.
 
-3.  **Cluster 3 (Central/Wild-Type State):** A central cluster overlapping with the origin.
+3.  **Cluster 3 (Escape):** A mixture of cells targeted by upstream and downstream sgRNAs, with a limited transcriptional response.
+
+The three clusters have ARI $-0.023$ with the cell-cycle phases, compared with 0.507 for target-only clustering with three clusters (chunk `CRISPR-clusters-vs-phase`).
 
 #### C-2. Identification of Escape Cells and Phenotypic Heterogeneity
 
@@ -456,10 +452,10 @@ A significant proportion of cells carrying targeting gRNAs clustered in the cent
 
 *   **Mixscape Confirmation:** Projection of Mixscape classifications confirmed that the "independent" clusters (Upstream and Downstream) were populated by cells classified as "Perturbed (KO)" (red points), while the central overlapping region was populated by cells classified as "Escape (NP)" (grey points).
 
-*   **Protein Validation:** Orthogonal ADT data demonstrated that cells in the Upstream and Downstream clusters exhibited significantly reduced PD-L1 protein levels, whereas cells in the central overlap region maintained high PD-L1 levels comparable to wild-type controls.
+*   **Protein Validation:** Orthogonal ADT data demonstrated that cells in the Upstream and Downstream clusters exhibited reduced PD-L1 protein levels, whereas cells in the central overlap region maintained high PD-L1 levels comparable to wild-type controls.
 
 
-```{r CRISPER-PCA, eval = TRUE, fig.width=10, fig.height=5, out.width="100%"}
+```{r CRISPR-PCA, eval = TRUE, fig.width=10, fig.height=5, out.width="100%"}
 # ==============================================================================
 # Module 1: Setup and Data Loading
 # ==============================================================================
@@ -608,7 +604,7 @@ print(ggarrange(p_t,p_a, common.legend = FALSE,legend = "bottom", labels = "AUTO
 ```
 
 
-```{r CRISPER-eta-tuning, eval = TRUE, fig.width=5, fig.height=4, out.width="100%"}
+```{r CRISPR-eta-tuning, eval = TRUE, fig.width=5, fig.height=4, out.width="100%"}
 # Xt and Xa are already centered and scaled above, so cov() inside eta_tuning_general()
 # operates on the correlation matrices, matching cor(Xt) below.
 # This application looks for three contrastive clusters (Upstream, Downstream, Escape),
@@ -627,7 +623,7 @@ cat("Selected eta:", eta_opt, "\n")
 ```
 
 
-```{r CRISPER-cPCA, eval = TRUE, fig.width=5, fig.height=5, out.width="100%"}
+```{r CRISPR-cPCA, eval = TRUE, fig.width=5, fig.height=5, out.width="100%"}
 # 4. Run cPCA Algorithm
 # Formula: Eigen decomposition of (Cor(Xt) - eta * Cor(Xa)), with eta from the chunk above
 contrastive_cov <- cor(Xt) - eta_opt * cor(Xa)
@@ -775,7 +771,7 @@ print(p_val_mixscape)
 ```
 
 
-```{r CRISPER-clusters-vs-phase, eval = TRUE}
+```{r CRISPR-clusters-vs-phase, eval = TRUE}
 
 set.seed(123)
 tgt_cl <- kmeans(pca_t$x[, 1:2], centers = 3, nstart = 25)$cluster
@@ -790,7 +786,7 @@ meta_t$Phase), 3), "\n")
 To show that the cPCA results are robust to the choice of the contrastive hyperparameter ($\eta$), we performed a sensitivity analysis by varying it across a range of values (1, 2, 3, 4, 5, 6, 8, 10). For each candidate value, we re-ran the cPCA algorithm and generated two plots, one is the cPCA latent space colored by functional annotation and shaped by k-means clusters, and the other is the PD-L1 protein expression mapped onto the cPCA space. This allowed us to assess whether the biological signal of interest (IFN pathway perturbations) remains consistently resolved across different $\eta$ values and whether the expected validation (reduced PD-L1 in true KO clusters) holds consistently.
 
 
-```{r CRISPER-eta-sensitivity, eval = TRUE}
+```{r CRISPR-eta-sensitivity, eval = TRUE}
 set.seed(123)
 # 1. Define Candidates for Sensitivity Analysis
 eta_candidates <- c(1, 2, 3, 4, 5, 6, 8, 10) 
@@ -868,7 +864,7 @@ print(final_grid)
 ```
 
 
-```{r CRISPER-eta-sensitivity-quantified, eval = TRUE}
+```{r CRISPR-eta-sensitivity-quantified, eval = TRUE}
 lead2     <- function(eta) eigen(cor(Xt) - eta * cor(Xa), symmetric = TRUE)$vectors[, 1:2]
 top_genes <- function(V, n_top = 50) colnames(Xt)[order(rowSums(V^2), decreasing = TRUE)[1:n_top]]
 V_ref   <- lead2(eta_opt)
@@ -883,14 +879,11 @@ sens_crispr <- do.call(rbind, lapply(sort(unique(c(eta_opt, eta_candidates))), f
   data.frame(eta = e,
              ARI_clusters  = aricode::ARI(ref_cl, cl),
              subspace_cos  = min(svd(crossprod(V_ref, V))$d),
-             Jaccard_top50 = length(intersect(top_ref, top)) / length(union(top_ref, top)))
+             Shared_top50  = length(intersect(top_ref, top)))
 }))
 print(knitr::kable(sens_crispr, digits = 3, row.names = FALSE,
-                   caption = "Agreement with the selected eta (clusters, cPC subspace, top-50 genes)"))
+                   caption = "Agreement with the selected eta (Table S2): clusters, cPC subspace, top-50 genes"))
 
-## One number for AE comment 4: do the contrastive clusters still follow the cell cycle?
-cat("ARI(contrastive clusters, cell-cycle phase) =",
-    round(aricode::ARI(cpca_df$Clusters, cpca_df$Phase), 3), "\n")
 ```
 
 
@@ -940,7 +933,7 @@ Same to target-based nuisance regression, the success of this method depends hea
 In addition, unlike cPCA, which uses a continuous hyperparameter ($\eta$) to weigh the trade-off between target and background variance, this method performs orthogonal projection. It forces the resulting signal to be strictly orthogonal to the control's variation, which may be too restrictive if the biological signal is not perfectly orthogonal to the cell cycle.
 
 
-```{r CRISPER-comparison-to-simple-alternatives, eval = TRUE, fig.width=10, fig.height=7, out.width="100%"}
+```{r CRISPR-comparison-to-simple-alternatives, eval = TRUE, fig.width=10, fig.height=7, out.width="100%"}
 set.seed(123)
 # Define the K values to iterate over
 k_values <- c(1, 2, 5, 10)
@@ -1103,6 +1096,8 @@ We used a **published longitudinal chicken gut microbiome dataset** to study ant
 
 
 ### B. Data Preprocessing
+
+The data files are read from a local folder (`root` in the hidden data-loading chunk) and are not included in the package.
 
 We used `84_taxon_percent_report_tr_0.5pct.txt` as the microbiome relative abundance percentage table after filtering out species with less than 0.5% abundance in all samples. For the metabolome data, we used `IOST-02-21VW+ DATA TABLES, UPDATED.xlsx`, including the `Chemical Annotation`, `Sample Meta Data`, and `Log Transformed Data` sheets.
 
@@ -1406,69 +1401,6 @@ make_temporal_matrix <- function(data_matrix,
   scaled_matrix[!is.finite(scaled_matrix)] <- 0
 
   scaled_matrix
-}
-
-fit_cpca <- function(target_data,
-                     ancillary_data,
-                     n_components = 2,
-                     alpha = NULL) {
-
-  target_data <- as.matrix(target_data)
-  ancillary_data <- as.matrix(ancillary_data)
-
-  cov_target <- stats::cov(target_data)
-  cov_ancillary <- stats::cov(ancillary_data)
-
-  ## Spectral-scale normalization within this modality
-  if (is.null(alpha)) {
-    lambda_target <- eigen(
-      cov_target,
-      symmetric = TRUE,
-      only.values = TRUE
-    )$values[1]
-
-    lambda_ancillary <- eigen(
-      cov_ancillary,
-      symmetric = TRUE,
-      only.values = TRUE
-    )$values[1]
-
-    if (!is.finite(lambda_ancillary) || lambda_ancillary <= 0) {
-      stop("The leading ancillary eigenvalue must be positive.")
-    }
-
-    alpha <- lambda_target / lambda_ancillary
-  }
-
-  contrastive_covariance <- cov_target - alpha * cov_ancillary
-
-  eig <- eigen(
-    contrastive_covariance,
-    symmetric = TRUE
-  )
-
-  ## eigen() returns values in decreasing order
-  keep <- seq_len(min(n_components, ncol(eig$vectors)))
-
-  target_centered <- sweep(
-    target_data,
-    2,
-    colMeans(target_data),
-    FUN = "-"
-  )
-
-  scores <- target_centered %*%
-    eig$vectors[, keep, drop = FALSE]
-
-  colnames(scores) <- paste0("cPC", keep)
-
-  list(
-    alpha = alpha,
-    values = eig$values[keep],
-    vectors = eig$vectors[, keep, drop = FALSE],
-    scores = scores,
-    contrastive_covariance = contrastive_covariance
-  )
 }
 
 
@@ -2202,10 +2134,10 @@ print(knitr::kable(attribution_table, digits = 3, row.names = FALSE, format = "m
 
 
 ```{r broiler-eta-sensitivity, eval = TRUE}
-## [Revision] Sensitivity of the s3CA finding to eta: s3CA is refit at 0.8, 0.9, 1, 1.1 and
+## Sensitivity of the s3CA finding to eta (Table S5): s3CA is refit at 0.8, 0.9, 1, 1.1 and
 ## 1.2 times the selected eta, with the same sparsity. For each fit: the DPT-7 versus
 ## DPT-12/17 ARI in each group (as in the table above), the |cosine| between the leading
-## loadings and those at the selected eta, and the overlap of the top-10 features (Fig. S5).
+## loadings and those at the selected eta, and the overlap of the top-10 features.
 eta_grid_broiler <- round(eta_opt_broiler * c(0.8, 0.9, 1, 1.1, 1.2), 2)
 fits_broiler <- lapply(eta_grid_broiler, function(e)
   cCCA(Xa = Xa, Ya = Ya, Xt = Xt, Yt = Yt, eta = e,
@@ -2905,16 +2837,10 @@ grid.draw(combined_heatmap_ctrl)
 
 A unimodal analysis can identify strong variation within the metabolome or microbiome, but it does not require the same sample groups to differ coherently in both data types. In contrast, s3CA estimates paired loading vectors and prioritizes structures for which the metabolome and microbiome scores vary together after ancillary adjustment.
 
-The following diagnostic compares the fraction of score variation attributable to the displayed time groups in:
-
-- the metabolome score alone;
-- the microbiome score alone;
-- the joint two-dimensional score pair.
-
-This is a descriptive summary, not a formal proof that multimodal analysis is universally superior.
+The following comparison (Section S6.5 of the Supplementary Material) applies sparse cPCA separately to the metabolome and to the microbiome, with $\eta$ selected by Algorithm 1 and the same sparsity as s3CA, and compares the separation of DPT-7 from DPT-12/17 with that from s3CA, in the treated birds and in the untreated birds projected onto the same loadings. This is a descriptive comparison, not a proof that multimodal analysis is uniformly better.
 
 ```{r multimodal_justification, eval = TRUE, fig.width=15, fig.height=5, out.width="100%"}
-## [Revision] Single-modality contrastive analyses tuned in the same way as s3CA:
+## Single-modality contrastive analyses tuned in the same way as s3CA:
 ## eta selected by Algorithm 1 (eta_tuning_general) with K_t = 2 and K_c = 3, and, when
 ## use_sparse = TRUE, the same sparsity 0.2 (scPCA). Set use_sparse = FALSE for cPCA.
 use_sparse   <- TRUE

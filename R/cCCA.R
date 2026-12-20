@@ -5,10 +5,10 @@
 #' @importFrom stats cov
 #' @importFrom stats dist 
 #' @importFrom stats kmeans 
-#' @param Xt data frame for one data type in target group, samples in rows, variables in columns. To conduct analysis based on cross corrlation matrix, each feature should be centered and standardized.
-#' @param Xa data frame for one data type in ancillary group, samples in rows, variables in columns. To conduct analysis based on cross corrlation matrix, each feature should be centered and standardized.
-#' @param Yt data frame for another data type in target group, samples in rows, variables in columns. To conduct analysis based on cross corrlation matrix, each feature should be centered and standardized.
-#' @param Ya data frame for another data type in ancillary group, samples in rows, variables in columns. To conduct analysis based on cross corrlation matrix, each feature should be centered and standardized.
+#' @param Xt data frame for one data type in target group, samples in rows, variables in columns. To conduct analysis based on cross correlation matrix, each feature should be centered and standardized.
+#' @param Xa data frame for one data type in ancillary group, samples in rows, variables in columns. To conduct analysis based on cross correlation matrix, each feature should be centered and standardized.
+#' @param Yt data frame for another data type in target group, samples in rows, variables in columns. To conduct analysis based on cross correlation matrix, each feature should be centered and standardized.
+#' @param Ya data frame for another data type in ancillary group, samples in rows, variables in columns. To conduct analysis based on cross correlation matrix, each feature should be centered and standardized.
 #' @param eta tuning parameter controlling how much ancillary variation should be contrasted off from the target variation. Either a number, typically the \code{eta_opt} returned by \code{\link{eta_tuning_bimodal}}, or the string \code{"ratio"} for the spectral-scale estimator \eqn{\lambda_1(S_t)/\lambda_1(S_a)}. Note that the estimator uses the leading singular values of the fitted decompositions, so its value depends on \code{sparse_trt} and \code{sparse_ctrl}.
 #' @param sparse_ctst parameter controlling the sparsity of s3CA, if NULL, use 3CA, else use s3CA. For use of s3CA, if vector, refer sumabss in PMD.cv from package PMA, if single number, refer sumabs in PMD in package PMA.
 #' @param sparse_trt parameter controlling the sparsity of target sparse cross covariance/correlation analysis, if NULL, use cross covariance/correlation analysis, else use sparse cross covariance/correlation analysis. For use of sparse version, if vector, refer sumabss in PMD.cv from package PMA, if single number, refer sumabs in PMD in package PMA.

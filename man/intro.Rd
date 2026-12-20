@@ -11,9 +11,9 @@ A list containing four sublists, each including data and covariates.
 intro
 }
 \description{
-Read me data examples including simulated data for cPCA, 3CA and real barley and covid data for scPCA and s3CA.
+Read me data examples: simulated data for cPCA, 3CA, and s3CA, and a subset of barley gene expression data for scPCA, with late time points as the target group and early time points as the ancillary group.
 }
 \references{
-Refer references for data(barley) and data(covid)
+Caldo R A, Nettleton D, Wise R P. Interaction-dependent gene expression in Mla-specified response to barley powdery mildew. The Plant Cell, 2004, 16(9): 2514-2528.
 }
 \keyword{intro}

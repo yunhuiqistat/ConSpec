@@ -42,7 +42,7 @@ eta_tuning_general(
 \item{nstart}{number of random starts passed to \code{\link[stats]{kmeans}}.}
 }
 \value{
-A list containing selected value of \eqn{\eta}  \code{eta_opt}, the vector of ARI(nuisance) \code{nuisance_ARI} and the vector of Silhouette \code{silhouette}, and the ggplot object \code{p}.
+A list containing selected value of \eqn{\eta}  \code{eta_opt}, the candidate grid \code{eta_range}, the vector of ARI(nuisance) \code{nuisance_ARI} and the vector of Silhouette \code{silhouette}, and the ggplot object \code{plot}.
 }
 \description{
 Select \eqn{\eta} for contrastive spectral clustering by cPCA or scPCA

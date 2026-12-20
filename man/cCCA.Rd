@@ -16,13 +16,13 @@ cCCA(
 )
 }
 \arguments{
-\item{Xa}{data frame for one data type in ancillary group, samples in rows, variables in columns. To conduct analysis based on cross corrlation matrix, each feature should be centered and standardized.}
+\item{Xa}{data frame for one data type in ancillary group, samples in rows, variables in columns. To conduct analysis based on cross correlation matrix, each feature should be centered and standardized.}
 
-\item{Ya}{data frame for another data type in ancillary group, samples in rows, variables in columns. To conduct analysis based on cross corrlation matrix, each feature should be centered and standardized.}
+\item{Ya}{data frame for another data type in ancillary group, samples in rows, variables in columns. To conduct analysis based on cross correlation matrix, each feature should be centered and standardized.}
 
-\item{Xt}{data frame for one data type in target group, samples in rows, variables in columns. To conduct analysis based on cross corrlation matrix, each feature should be centered and standardized.}
+\item{Xt}{data frame for one data type in target group, samples in rows, variables in columns. To conduct analysis based on cross correlation matrix, each feature should be centered and standardized.}
 
-\item{Yt}{data frame for another data type in target group, samples in rows, variables in columns. To conduct analysis based on cross corrlation matrix, each feature should be centered and standardized.}
+\item{Yt}{data frame for another data type in target group, samples in rows, variables in columns. To conduct analysis based on cross correlation matrix, each feature should be centered and standardized.}
 
 \item{eta}{tuning parameter controlling how much ancillary variation should be contrasted off from the target variation. Either a number, typically the \code{eta_opt} returned by \code{\link{eta_tuning_bimodal}}, or the string \code{"ratio"} for the spectral-scale estimator \eqn{\lambda_1(S_t)/\lambda_1(S_a)}. Note that the estimator uses the leading singular values of the fitted decompositions, so its value depends on \code{sparse_trt} and \code{sparse_ctrl}.}
 
