@@ -545,7 +545,7 @@ plot_df_a <- cbind(as.data.frame(pca_a$x), meta_a)
 p_t <- ggplot(plot_df_t, aes(x = PC1, y = PC2, color = Phase, shape = Treatment_Gene)) +
   geom_point(alpha = 0.6, size = 2) +
   theme_bw() +
-  labs(title = "Target-only", shape = "sgRNA target")+
+  labs(title = "Target-only", shape = "Knockout genes", color = "Cell cycle stages")+
   guides(color = "none") +
   theme(panel.grid = element_blank(),
         text = element_text(size = 14),  # Adjust text size
@@ -572,7 +572,7 @@ plot_df_a$PC2 <- -plot_df_a$PC2
 p_a <- ggplot(plot_df_a, aes(x = PC1, y = PC2, color = Phase, shape = "Non-targeting")) +
   geom_point(alpha = 0.6, size = 2) +
   theme_bw() +
-    labs(title = "Ancillary-only", shape = NULL)+
+    labs(title = "Ancillary-only", shape = NULL , color = "Cell cycle stages")+
   scale_shape_manual(values = c("Non-targeting" = 6)) +
   guides(shape = guide_legend(order = 1), color = guide_legend(order = 2)) +
   theme(panel.grid = element_blank(),
@@ -599,7 +599,7 @@ print(ggarrange(p_t,p_a, common.legend = FALSE,legend = "bottom", labels = "AUTO
 #     shape = guide_legend(nrow = 1, byrow = TRUE, order = 2)
 #   )
 
-# ggsave("inst/SavedFigures/ECCITE_score_ta.pdf", 
+# ggsave("inst/SavedFigures/ECCITE_score_ta_legend.pdf", 
 #        plot = ggarrange(p_t,p_a, common.legend = FALSE,legend = "bottom", labels = "AUTO", align = "h"), 
 #        width = 13, height = 5)
 
@@ -775,6 +775,16 @@ print(p_val_mixscape)
 ```
 
 
+```{r CRISPER-clusters-vs-phase, eval = TRUE}
+
+set.seed(123)
+tgt_cl <- kmeans(pca_t$x[, 1:2], centers = 3, nstart = 25)$cluster
+cat("ARI with cell-cycle phase: contrastive clusters =",
+    round(aricode::ARI(cpca_df$Clusters, cpca_df$Phase), 3),
+    "; target-only clusters =", round(aricode::ARI(tgt_cl,
+meta_t$Phase), 3), "\n")
+```
+
 ### D. Sensitivity analysis of tuning parameter
 
 To show that the cPCA results are robust to the choice of the contrastive hyperparameter ($\eta$), we performed a sensitivity analysis by varying it across a range of values (1, 2, 3, 4, 5, 6, 8, 10). For each candidate value, we re-ran the cPCA algorithm and generated two plots, one is the cPCA latent space colored by functional annotation and shaped by k-means clusters, and the other is the PD-L1 protein expression mapped onto the cPCA space. This allowed us to assess whether the biological signal of interest (IFN pathway perturbations) remains consistently resolved across different $\eta$ values and whether the expected validation (reduced PD-L1 in true KO clusters) holds consistently.
@@ -856,6 +866,33 @@ print(final_grid)
 #        plot = final_grid, 
 #        width = 12, height = 12)
 ```
+
+
+```{r CRISPER-eta-sensitivity-quantified, eval = TRUE}
+lead2     <- function(eta) eigen(cor(Xt) - eta * cor(Xa), symmetric = TRUE)$vectors[, 1:2]
+top_genes <- function(V, n_top = 50) colnames(Xt)[order(rowSums(V^2), decreasing = TRUE)[1:n_top]]
+V_ref   <- lead2(eta_opt)
+top_ref <- top_genes(V_ref)
+ref_cl  <- cpca_df$Clusters                       # clusters reported in Section 7.1
+
+sens_crispr <- do.call(rbind, lapply(sort(unique(c(eta_opt, eta_candidates))), function(e) {
+  V   <- lead2(e)
+  set.seed(123)
+  cl  <- kmeans(Xt %*% V, centers = 3, nstart = 25)$cluster
+  top <- top_genes(V)
+  data.frame(eta = e,
+             ARI_clusters  = aricode::ARI(ref_cl, cl),
+             subspace_cos  = min(svd(crossprod(V_ref, V))$d),
+             Jaccard_top50 = length(intersect(top_ref, top)) / length(union(top_ref, top)))
+}))
+print(knitr::kable(sens_crispr, digits = 3, row.names = FALSE,
+                   caption = "Agreement with the selected eta (clusters, cPC subspace, top-50 genes)"))
+
+## One number for AE comment 4: do the contrastive clusters still follow the cell cycle?
+cat("ARI(contrastive clusters, cell-cycle phase) =",
+    round(aricode::ARI(cpca_df$Clusters, cpca_df$Phase), 3), "\n")
+```
+
 
 ### E. Baseline Methods for Comparison
 
@@ -2163,6 +2200,36 @@ print(knitr::kable(attribution_table, digits = 3, row.names = FALSE, format = "m
       
 ```
 
+
+```{r broiler-eta-sensitivity, eval = TRUE}
+## [Revision] Sensitivity of the s3CA finding to eta: s3CA is refit at 0.8, 0.9, 1, 1.1 and
+## 1.2 times the selected eta, with the same sparsity. For each fit: the DPT-7 versus
+## DPT-12/17 ARI in each group (as in the table above), the |cosine| between the leading
+## loadings and those at the selected eta, and the overlap of the top-10 features (Fig. S5).
+eta_grid_broiler <- round(eta_opt_broiler * c(0.8, 0.9, 1, 1.1, 1.2), 2)
+fits_broiler <- lapply(eta_grid_broiler, function(e)
+  cCCA(Xa = Xa, Ya = Ya, Xt = Xt, Yt = Yt, eta = e,
+       sparse_ctst = 0.2, sparse_trt = 0.2, sparse_ctrl = 0.2)$CCA_ctst)
+u0 <- fits_broiler[[3]]$u[, 1]; v0 <- fits_broiler[[3]]$v[, 1]   # the selected eta
+top10 <- function(w, nm) nm[order(abs(w), decreasing = TRUE)[1:10]]
+
+sens_broiler <- do.call(rbind, lapply(seq_along(eta_grid_broiler), function(i) {
+  u <- fits_broiler[[i]]$u[, 1]; v <- fits_broiler[[i]]$v[, 1]
+  data.frame(
+    eta           = eta_grid_broiler[i],
+    ARI_treated   = spec_clust(cbind(Xt %*% u, Yt %*% v)[later_t, ], k = 2,
+                               group = group3(time_t[later_t]), seed = 1)$ari,
+    ARI_untreated = spec_clust(cbind(Xa %*% u, Ya %*% v)[later_a, ], k = 2,
+                               group = group3(time_a[later_a]), seed = 1)$ari,
+    cos_mtb       = abs(sum(u * u0)),
+    cos_mb        = abs(sum(v * v0)),
+    top10_mtb     = length(intersect(top10(u, colnames(Xt)), top10(u0, colnames(Xt)))),
+    top10_mb      = length(intersect(top10(v, colnames(Yt)), top10(v0, colnames(Yt)))))
+}))
+print(knitr::kable(sens_broiler, digits = 3, row.names = FALSE,
+                   caption = "Sensitivity of the s3CA result to eta (middle row = selected eta)"))
+```
+
 The second treatment pair separates the later days in both groups, so a treatment-only analysis
 cannot attribute that separation to the treatment. The leading contrastive pair separates them in
 the treated birds only.
@@ -2847,40 +2914,28 @@ The following diagnostic compares the fraction of score variation attributable t
 This is a descriptive summary, not a formal proof that multimodal analysis is universally superior.
 
 ```{r multimodal_justification, eval = TRUE, fig.width=15, fig.height=5, out.width="100%"}
-## Fit contrastive PCA separately to each modality
-cpca_mtb <- fit_cpca(
-  target_data = Xt,
-  ancillary_data = Xa,
-  n_components = 2
-)
+## [Revision] Single-modality contrastive analyses tuned in the same way as s3CA:
+## eta selected by Algorithm 1 (eta_tuning_general) with K_t = 2 and K_c = 3, and, when
+## use_sparse = TRUE, the same sparsity 0.2 (scPCA). Set use_sparse = FALSE for cPCA.
+use_sparse   <- TRUE
+sp           <- if (use_sparse) 0.2 else NULL
+eta_grid_uni <- seq(0.1, 3, 0.05)   # extend if the selected value lies on the boundary
 
-cpca_mb <- fit_cpca(
-  target_data = Yt,
-  ancillary_data = Ya,
-  n_components = 2
-)
+set.seed(111)
+tune_mtb <- eta_tuning_general(Xt = Xt, Xa = Xa, eta_range = eta_grid_uni, plot = TRUE,
+                               sparse_trt = sp, sparse_ctst = sp, num_comps = 5,
+                               km_cluster = 2, ckm_cluster = 3)
+set.seed(111)
+tune_mb  <- eta_tuning_general(Xt = Yt, Xa = Ya, eta_range = eta_grid_uni, plot = TRUE,
+                               sparse_trt = sp, sparse_ctst = sp, num_comps = 5,
+                               km_cluster = 2, ckm_cluster = 3)
+fit_mtb <- cPCA(Xt = Xt, Xa = Xa, eta = tune_mtb$eta_opt, sparse_ctst = sp)
+fit_mb  <- cPCA(Xt = Yt, Xa = Ya, eta = tune_mb$eta_opt,  sparse_ctst = sp)
 
-cat(sprintf(
-  "Metabolome cPCA scaling parameter: %.6f\n",
-  cpca_mtb$alpha
-))
-
-cat(sprintf(
-  "Microbiome cPCA scaling parameter: %.6f\n",
-  cpca_mb$alpha
-))
-
-cat(
-  "Metabolome contrastive eigenvalues:",
-  paste(round(cpca_mtb$values, 4), collapse = ", "),
-  "\n"
-)
-
-cat(
-  "Microbiome contrastive eigenvalues:",
-  paste(round(cpca_mb$values, 4), collapse = ", "),
-  "\n"
-)
+## keep the object names used by the plotting code below
+cpca_mtb <- list(scores = fit_mtb$cPC[, 1:2], U = fit_mtb$cU[, 1:2], eta = tune_mtb$eta_opt)
+cpca_mb  <- list(scores = fit_mb$cPC[, 1:2],  U = fit_mb$cU[, 1:2],  eta = tune_mb$eta_opt)
+cat("Selected eta: metabolome", cpca_mtb$eta, "; microbiome", cpca_mb$eta, "\n")
 
 
 df_cpca_mtb <- data.frame(
@@ -2973,6 +3028,23 @@ print(p_multimodal_comparison)
 #   multimodal_file,
 #   "\n"
 # )
+
+##  Same metric as in Section 7.2: ARI between DPT-7 versus DPT-12/17 and the
+## k-means clusters (k = 2) of the two-column scores, post-acute samples, each group.
+ari_two <- function(St, Sa) c(
+  ARI_treated   = spec_clust(St[later_t, , drop = FALSE], k = 2,
+                             group = group3(time_t[later_t]), seed = 1)$ari,
+  ARI_untreated = spec_clust(Sa[later_a, , drop = FALSE], k = 2,
+                             group = group3(time_a[later_a]), seed = 1)$ari)
+uni_tab <- rbind(
+  "Metabolome only" = c(eta = cpca_mtb$eta, ari_two(Xt %*% cpca_mtb$U, Xa %*% cpca_mtb$U)),
+  "Microbiome only" = c(eta = cpca_mb$eta,  ari_two(Yt %*% cpca_mb$U,  Ya %*% cpca_mb$U)),
+  "s3CA (joint)"    = c(eta = eta_opt_broiler,
+                        ari_two(cbind(Xt %*% CCA_ctst$u[, 1], Yt %*% CCA_ctst$v[, 1]),
+                                cbind(Xa %*% CCA_ctst$u[, 1], Ya %*% CCA_ctst$v[, 1]))))
+print(knitr::kable(uni_tab, digits = 3,
+                   caption = "Separation of DPT-7 from DPT-12/17: single-modality versus joint analysis"))
 ```
+
 
 
